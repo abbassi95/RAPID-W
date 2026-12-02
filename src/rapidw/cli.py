@@ -3,6 +3,7 @@
     rapidw run      --data-dir DIR --damage D13 --method RAPID-W   # one damage case
     rapidw evaluate --data-dir DIR --frequency 40                  # all 28 cases, all methods
     rapidw figures  --data-dir DIR --out docs/figures              # README figures
+    rapidw gifs     --data-dir DIR --out docs/figures              # README animations
     rapidw demo                                                    # synthetic, no data needed
 """
 
@@ -111,6 +112,15 @@ def _figures(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gifs(args: argparse.Namespace) -> int:
+    from .animations import make_gifs
+
+    for f in make_gifs(args.out, data_dir=args.data_dir, frequency_khz=args.frequency, beta=args.beta,
+                       damage=args.damage, healthy=args.healthy):
+        print(f"wrote {f} ({f.stat().st_size / 1e6:.1f} MB)")
+    return 0
+
+
 def _demo(args: argparse.Namespace) -> int:
     from .synthetic import synthetic_sdc
 
@@ -161,6 +171,12 @@ def build_parser() -> argparse.ArgumentParser:
     _add_data_args(f)
     f.add_argument("--out", default="docs/figures")
     f.set_defaults(func=_figures)
+
+    g = sub.add_parser("gifs", help="regenerate the animated GIFs shown in the README")
+    _add_data_args(g)
+    g.add_argument("--damage", default="D27", help="damage case for the path and beta animations")
+    g.add_argument("--out", default="docs/figures")
+    g.set_defaults(func=_gifs)
 
     d = sub.add_parser("demo", help="synthetic SDCs on the OGW geometry (no data needed)")
     d.add_argument("--beta", type=float, default=DEFAULT_BETA)

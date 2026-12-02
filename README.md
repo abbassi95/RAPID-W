@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Paper](https://img.shields.io/badge/EWSHM%202024-10.58286%2F29828-orange.svg)](https://doi.org/10.58286/29828)
 
-Python implementation of **RAPID-W** and **RAPID-W/Q** for localising damage in
+Python implementation of RAPID-W and RAPID-W/Q for localising damage in
 composite plates with ultrasonic guided waves. It is based on
 
 > A. Abbassi, N. Römgens, A. Dörpinghaus, L. Lomazzi, T. Grießmann, R. Rolfes,
@@ -12,20 +12,11 @@ composite plates with ultrasonic guided waves. It is based on
 > using guided waves and principal component analysis*, 11th European Workshop
 > on Structural Health Monitoring (EWSHM 2024). <https://doi.org/10.58286/29828>
 
-<p align="center"><img src="docs/figures/localization_examples.png" width="85%"></p>
+<p align="center"><img src="docs/figures/all_damages.gif" width="80%"></p>
 
-**Contents:**
-[Method](#method) ·
-[Installation](#installation) ·
-[Quick start](#quick-start) ·
-[Running on the OGW data](#running-on-the-ogw-data) ·
-[Results](#results) ·
-[Python API](#python-api) ·
-[Project structure](#project-structure) ·
-[Citation](#citation) ·
-[License](#license)
-
----
+*RAPID and RAPID-W on the 28 damage positions of the OGW plate (40 kHz,
+β = 1.009). The title of each map gives the error for the current damage and
+the mean error over the damages shown so far.*
 
 ## Method
 
@@ -33,10 +24,10 @@ composite plates with ultrasonic guided waves. It is based on
 
 RAPID (*Reconstruction Algorithm for Probabilistic Inspection of Damage*)
 compares a baseline measurement of the intact structure with a test
-measurement. It does this for every actuator–sensor pair of a sparse
+measurement. It does this for every actuator-sensor pair of a sparse
 transducer network.
 
-**Step 1: signal difference coefficient (SDC).** For each actuator $i$ and
+Step 1, the signal difference coefficient (SDC). For each actuator $i$ and
 sensor $j$, the change between the baseline signal $x$ and the test signal
 $y$ becomes one number. With the Pearson correlation coefficient
 
@@ -46,7 +37,7 @@ $$
 \mathrm{SDC}_{ij}=1-\lvert\rho_{x,y}\rvert .
 $$
 
-**Step 2: detour ratio.** Let $A_i=(x_a,y_a)$ be the actuator and
+Step 2, the detour ratio. Let $A_i=(x_a,y_a)$ be the actuator and
 $S_j=(x_s,y_s)$ the sensor. For an analysis point $(x_p,y_p)$, the ratio of
 the path via the point to the direct path is (paper Eq. 2)
 
@@ -57,7 +48,7 @@ $$
 $R_{ij}=1$ on the straight line between the two transducers. The points with
 the same $R_{ij}$ form an ellipse with the transducers at its foci.
 
-**Step 3: elliptical spatial distribution** (Eq. 1). The shape parameter
+Step 3, the elliptical spatial distribution (Eq. 1). The shape parameter
 $\beta>1$ sets the width of the ellipse:
 
 $$
@@ -71,7 +62,7 @@ $$
 $E_{ij}$ is 1 on the direct path and falls linearly to 0 at the ellipse
 boundary $R_{ij}=\beta$.
 
-**Step 4: damage likelihood score** (Eq. 3). Every SDC is spread over the
+Step 4, the damage likelihood score (Eq. 3). Every SDC is spread over the
 plate with its ellipse, and the contributions are added:
 
 $$
@@ -126,20 +117,38 @@ $$
 W(x_p,y_p)=c+\sum_{i=1}^{N_a}\sum_{j=1}^{N_s}E_{ij}(x_p,y_p),
 $$
 
-which gives the **RAPID-W score** (Eq. 7)
+which gives the RAPID-W score (Eq. 7)
 
 $$
 P_W(x_p,y_p)=\frac{\sum_{i=1}^{N_a}\sum_{j=1}^{N_s}\mathrm{SDC}_{ij}\,E_{ij}(x_p,y_p)}{W(x_p,y_p)}
 $$
 
 For $c=0$, $P_W$ is a weighted mean of the SDCs of the paths that pass the
-point, so it always stays between the smallest and largest SDC. Both $P$ and
-$W$ grow with $\beta$, while their ratio stays almost constant:
+point, so it always stays between the smallest and largest SDC.
+
+The animation below builds the maps for damage D27 one path at a time. $P$
+collects the SDC of every path, $W$ only counts how many ellipses cover a
+point. Their ratio removes the concentration in the middle of the plate that
+comes from the path overlap alone.
+
+<p align="center"><img src="docs/figures/rapid_w_path_buildup.gif" width="95%"></p>
+
+Both $P$ and $W$ grow with $\beta$, while their ratio stays almost constant:
 
 <p align="center"><img src="docs/figures/beta_sensitivity.png" width="95%"></p>
 
 *Random SDCs on $[0,0.1]$ at three points (paper Fig. 3). P and W depend
 strongly on β and on the position; $P_W$ hardly does.*
+
+The same effect on measured data, for damage D27 at 40 kHz and β from 1.003
+to 1.08:
+
+<p align="center"><img src="docs/figures/beta_sweep.gif" width="95%"></p>
+
+For this damage the RAPID-W error stays between 1 and 3.2 cm, while RAPID
+jumps from 5.7 cm to about 17 cm once β exceeds 1.01. This is a single case.
+Over all 28 damages and the same range of β, the mean error is 10.2 to 15.6 cm
+for RAPID and 9.4 to 12.9 cm for RAPID-W.
 
 ### 4. RAPID-W/Q: Q-index as SDC
 
@@ -170,7 +179,7 @@ so $Q$ increases.
 | $c$ | offset of the weighting function $W$ | `1.0` |
 | $N_a, N_s$ | number of actuators / sensors | 6 / 6 (36 paths) |
 | $l$ | retained principal components (RAPID-W/Q) | enough to explain 95 % of the variance |
-| grid | analysis points | 50 × 50, 1 cm spacing |
+| grid | analysis points | 50 x 50, 1 cm spacing |
 
 ---
 
@@ -199,14 +208,14 @@ rapidw demo
 
 ### Data
 
-The method is evaluated on the **Open Guided Waves** CFRP plate (Moll et al.,
-2019): a 500 × 500 × 2 mm plate with 12 PZTs in two parallel rows and 28
-reversible damage positions D1–D28. Put the following files in one folder:
+The method is evaluated on the Open Guided Waves (OGW) CFRP plate (Moll et al.,
+2019): a 500 x 500 x 2 mm plate with 12 PZTs in two parallel rows and 28
+reversible damage positions D1 to D28. Put the following files in one folder:
 
 | File | Content | Required |
 |---|---|---|
 | `all_X_damaged.npy` | damaged measurements, (12 freq., 28 damages, 636 samples, 36 paths, 1, 1) | yes |
-| `all_X_healthy.npy` | raw healthy baselines, (12 freq., 66 × 13108 samples, 60 baselines) | one of the two |
+| `all_X_healthy.npy` | raw healthy baselines, (12 freq., 66 x 13108 samples, 60 baselines) | one of the two |
 | `all_train_images.npy` | the same baselines, already downsampled, (12, 60, 636, 36, 1) | one of the two |
 
 The data are not included in this repository. See [docs/DATA.md](docs/DATA.md)
@@ -256,6 +265,7 @@ D21 at 40 kHz, beta=1.009, true position = (43, 20) cm   [healthy: all_train_ima
 ```powershell
 rapidw evaluate --frequency 40 --out results --plot   # tables, CSV, JSON, maps
 rapidw figures --out docs/figures                    # regenerate every figure in this README
+rapidw gifs --out docs/figures                       # regenerate the animations
 python examples/02_evaluate_ogw.py                    # the same as a script
 ```
 
@@ -268,8 +278,8 @@ OGW plate, 40 kHz, β = 1.009, c = 1, baseline 0, all 28 damage positions.
 |---|---|---|---|
 | RAPID | 14.24 cm | 10.67 cm | 14.45 cm |
 | E-RAPID ¹ | 10.79 cm | 8.04 cm | 11.1 cm |
-| **RAPID-W** | **10.45 cm** | **6.64 cm** | 9.07 cm |
-| **RAPID-W/Q** ¹ | **9.07 cm** | 7.70 cm | 8.7 cm |
+| RAPID-W | 10.45 cm | 6.64 cm | 9.07 cm |
+| RAPID-W/Q ¹ | 9.07 cm | 7.70 cm | 8.7 cm |
 
 ¹ See [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md) for the settings used.
 
@@ -284,8 +294,10 @@ the considered area grows (paper Fig. 5b).*
 
 <p align="center"><img src="docs/figures/errors_per_damage.png" width="100%"></p>
 
-The weighting improves the average, but not every case. The figure at the top
-shows D21, where RAPID-W corrects a 27 cm RAPID error to 2 cm, and D13, where
+<p align="center"><img src="docs/figures/localization_examples.png" width="85%"></p>
+
+The weighting improves the average, but not every case. The maps above show
+D21, where RAPID-W corrects a 27 cm RAPID error to 2 cm, and D13, where
 RAPID-W is worse than RAPID. RAPID-G, the third comparison method in the
 paper, is not part of this package.
 Small deviations from the values in the paper come from the choice of the
@@ -322,8 +334,8 @@ dist = elliptical_distributions(net, Grid(nx=31, ny=31, spacing=1.0), beta=1.05)
 ```
 RAPID-W/
 ├── src/rapidw/
-│   ├── core.py         # Eq. 1–7: E_ij, RAPID, RAPID-W, E-RAPID, localisation
-│   ├── sdc.py          # Pearson SDC, PCA Q-index (Eq. 8–9)
+│   ├── core.py         # Eq. 1-7: E_ij, RAPID, RAPID-W, E-RAPID, localisation
+│   ├── sdc.py          # Pearson SDC, PCA Q-index (Eq. 8-9)
 │   ├── geometry.py     # OGW transducer/damage coordinates, Grid, SensorNetwork
 │   ├── data.py         # OGW loader (processed or raw healthy file), damage labels
 │   ├── metrics.py      # localisation error, region A/B accuracy, top-area distance

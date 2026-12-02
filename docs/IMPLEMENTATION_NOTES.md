@@ -2,7 +2,7 @@
 
 ## RAPID and RAPID-W
 
-Eqs. (1)–(7) of the paper are implemented in `rapidw.core` with NumPy
+Eqs. (1)-(7) of the paper are implemented in `rapidw.core` with NumPy
 broadcasting: the elliptical distributions of all 36 paths are computed once
 for a given β and reused for every damage case. A plain loop version of the
 same equations is kept in `tests/reference_loops.py` and the tests check that
@@ -14,7 +14,7 @@ Default settings for the OGW plate:
 |---|---|
 | β | 1.009 |
 | c (offset of W) | 1 |
-| grid | 50 × 50 points, 1 cm spacing |
+| grid | 50 x 50 points, 1 cm spacing |
 | Pearson SDC baseline | healthy measurement no. 0 |
 | frequency | 40 kHz |
 
@@ -27,7 +27,7 @@ For every path a PCA is fitted on the 60 healthy baselines. The signals are
 standardised with the mean and standard deviation of the baselines, and the
 loading matrix C keeps the components that explain 95 % of the variance
 (`QIndexSDC(explained_variance=0.95)`; a fixed number can be set with
-`n_components`). The SDC of a path is Q = ‖z − zCCᵀ‖², divided by the number
+`n_components`). The SDC of a path is Q = ||z - z C C^T||^2, divided by the number
 of samples.
 
 ## E-RAPID
@@ -49,7 +49,7 @@ baseline used for the Pearson SDC:
 | 1.02 | 12.88 | 12.38 | 9.66 | 9.65 |
 | 1.05 | 11.44 | 15.23 | 12.85 | 10.62 |
 
-With baselines no. 20 or 30 instead of 0, RAPID-W reaches 9.3–9.4 cm (β = 1.009).
+With baselines no. 20 or 30 instead of 0, RAPID-W reaches 9.3-9.4 cm (β = 1.009).
 
 ## Not included
 

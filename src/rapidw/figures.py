@@ -28,14 +28,14 @@ def _save(fig, path: Path) -> Path:
 
 def _plate(ax, net, damages=True, labels=True):
     t = net.transducers
-    ax.scatter(t[:6, 0], t[:6, 1], c="tab:blue", marker="o", s=45, label="actuators T1–T6", zorder=3)
-    ax.scatter(t[6:, 0], t[6:, 1], c="tab:green", marker="D", s=40, label="sensors T7–T12", zorder=3)
+    ax.scatter(t[:6, 0], t[:6, 1], c="tab:blue", marker="o", s=45, label="actuators T1-T6", zorder=3)
+    ax.scatter(t[6:, 0], t[6:, 1], c="tab:green", marker="D", s=40, label="sensors T7-T12", zorder=3)
     if labels:
         for k, (x, y) in enumerate(t, start=1):
             ax.annotate(f"T{k}", (x, y), textcoords="offset points", xytext=(0, 7 if y > 25 else -13),
                         ha="center", fontsize=7)
     if damages:
-        ax.scatter(OGW_DAMAGES[:, 0], OGW_DAMAGES[:, 1], c="red", marker="x", s=25, label="damages D1–D28", zorder=3)
+        ax.scatter(OGW_DAMAGES[:, 0], OGW_DAMAGES[:, 1], c="red", marker="x", s=25, label="damages D1-D28", zorder=3)
     ax.set(xlim=(0, 50), ylim=(0, 50), xlabel="x (cm)", ylabel="y (cm)", aspect="equal")
 
 
@@ -49,7 +49,7 @@ def fig_geometry(out: Path) -> Path:
     _plate(ax, net)
     for k in (0, 4, 12, 20, 24):
         ax.annotate(f"D{k + 1}", OGW_DAMAGES[k], textcoords="offset points", xytext=(5, 3), fontsize=7, color="red")
-    ax.set_title("OGW CFRP plate: 36 actuator–sensor paths")
+    ax.set_title("OGW CFRP plate: 36 actuator-sensor paths")
     ax.legend(loc="center right", fontsize=7, framealpha=0.9)
     return _save(fig, out / "geometry.png")
 
@@ -61,7 +61,7 @@ def fig_principle(out: Path, beta: float = 1.05) -> Path:
     dist = elliptical_distributions(net, grid, beta)
     sdc = np.full(net.n_paths, 0.5)
     panels = [
-        (dist[0 * 6 + 3], f"(a) $E_{{1,10}}$ of path T1→T10, β={beta}"),
+        (dist[0 * 6 + 3], f"(a) $E_{{1,10}}$ of path T1-T10, β={beta}"),
         (dist.sum(axis=0), r"(b) $\sum_{ij} E_{ij}$ (path overlap)"),
         (rapid(sdc, dist), "(c) RAPID $P$, all SDC = 0.5"),
         (rapid_w(sdc, dist, c=1.0), "(d) RAPID-W $P_W$, all SDC = 0.5"),
@@ -135,12 +135,12 @@ def fig_results(out: Path, data_dir=None, frequency_khz: int = 40, beta: float =
             pred = res.predictions[m][k]
             ax.scatter(*OGW_DAMAGES[k], c="red", marker="x", s=120, linewidths=2.5, zorder=4)
             ax.scatter(*pred, facecolors="none", edgecolors="orange", s=180, linewidths=2, zorder=4)
-            ax.set_title(f"{dname} – {m}: error {res.errors[m][k]:.1f} cm", fontsize=10)
+            ax.set_title(f"{dname}, {m}: error {res.errors[m][k]:.1f} cm", fontsize=10)
             if r < len(EXAMPLE_DAMAGES) - 1:
                 ax.set_xlabel("")
             if c > 0:
                 ax.set_ylabel("")
-    fig.suptitle(f"Damage maps at {frequency_khz} kHz, β = {beta}  (red ×: true damage, orange ○: prediction)")
+    fig.suptitle(f"Damage maps at {frequency_khz} kHz, β = {beta}  (red cross: true damage, orange circle: prediction)")
     files.append(_save(fig, out / "localization_examples.png"))
 
     # per-damage errors
@@ -157,7 +157,7 @@ def fig_results(out: Path, data_dir=None, frequency_khz: int = 40, beta: float =
     files.append(_save(fig, out / "errors_per_damage.png"))
 
     fig = plot_error_comparison({m: res.errors[m] for m in order})
-    fig.axes[0].set_title(f"Localisation error over D1–D28 ({frequency_khz} kHz)")
+    fig.axes[0].set_title(f"Localisation error over D1-D28 ({frequency_khz} kHz)")
     files.append(_save(fig, out / "error_comparison.png"))
 
     fig = plot_area_curves({m: res.area_curves[m] for m in order}, cfg.area_fractions)
