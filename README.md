@@ -12,12 +12,13 @@ composite plates with ultrasonic guided waves. It is based on
 > using guided waves and principal component analysis*, 11th European Workshop
 > on Structural Health Monitoring (EWSHM 2024). <https://doi.org/10.58286/29828>
 
-<p align="center"><img src="docs/figures/rapid_and_rapid_w_explained.gif" width="100%"></p>
+<p align="center"><img src="docs/figures/rapid_w_path_buildup.gif" width="100%"></p>
 
-*How the two scores are built, step by step, for measured damage D21 of the
-OGW plate (40 kHz, β = 1.009). RAPID adds up the SDC of all paths and ends up
-at transducer T1, where six paths meet. RAPID-W divides by the path overlap W
-and finds the damage within 2 cm.*
+*Damage maps for measured damage D27 of the OGW plate (40 kHz, β = 1.009),
+built up one actuator-sensor path at a time. Left: the RAPID score P, the sum
+of the SDC of each path spread over its ellipse. Middle: the weight W, which
+only counts how many ellipses cover a point. Right: the RAPID-W score P / W.
+With all 36 paths, RAPID is 5.7 cm off and RAPID-W 1.4 cm.*
 
 ## Method
 
@@ -127,12 +128,10 @@ $$
 For $c=0$, $P_W$ is a weighted mean of the SDCs of the paths that pass the
 point, so it always stays between the smallest and largest SDC.
 
-The animation below builds the maps for damage D27 one path at a time. $P$
-collects the SDC of every path, $W$ only counts how many ellipses cover a
-point. Their ratio removes the concentration in the middle of the plate that
-comes from the path overlap alone.
-
-<p align="center"><img src="docs/figures/rapid_w_path_buildup.gif" width="95%"></p>
+The animation at the top of this page shows the three maps for damage D27.
+$P$ collects the SDC of every path, while $W$ only counts how many ellipses
+cover a point. Their ratio removes the peaks that come from the path overlap
+alone, where the ellipses cross in the middle of the plate.
 
 Both $P$ and $W$ grow with $\beta$, while their ratio stays almost constant:
 

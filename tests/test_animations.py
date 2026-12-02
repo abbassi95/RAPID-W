@@ -1,6 +1,6 @@
 import numpy as np
 
-from rapidw.animations import KEY_COLOURS, gif_beta_sweep, gif_explainer, gif_path_buildup
+from rapidw.animations import KEY_COLOURS, gif_beta_sweep, gif_path_buildup
 from rapidw.geometry import OGW_DAMAGES
 from rapidw.synthetic import synthetic_sdc
 
@@ -10,7 +10,6 @@ def test_gifs_from_synthetic_sdc(tmp_path):
 
     sdc = synthetic_sdc(OGW_DAMAGES[20], noise=0.01, rng=0)
     files = [
-        gif_explainer(sdc, 20, tmp_path),
         gif_path_buildup(sdc, 20, tmp_path),
         gif_beta_sweep(sdc, 20, tmp_path, betas=np.linspace(1.005, 1.05, 4)),
     ]
