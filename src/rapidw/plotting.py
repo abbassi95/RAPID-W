@@ -40,15 +40,18 @@ def plot_map(
     act_ids = sorted({a for a, _ in network.pairs})
     sen_ids = sorted({s for _, s in network.pairs})
     t = network.transducers
-    ax.scatter(t[np.array(act_ids) - 1, 0], t[np.array(act_ids) - 1, 1], c="tab:blue", marker="o", label="Actuator")
-    ax.scatter(t[np.array(sen_ids) - 1, 0], t[np.array(sen_ids) - 1, 1], c="tab:green", marker="D", label="Sensor")
+    ax.scatter(t[np.array(act_ids) - 1, 0], t[np.array(act_ids) - 1, 1], c="tab:blue", marker="o", label="actuator")
+    ax.scatter(t[np.array(sen_ids) - 1, 0], t[np.array(sen_ids) - 1, 1], c="tab:green", marker="D", label="sensor")
     if true_xy is not None:
-        ax.scatter(*true_xy, c="red", marker="x", s=110, label="Damage")
+        ax.scatter(*true_xy, c="#ff1a1a", marker="X", s=130, edgecolors="black", linewidths=0.8, label="true damage",
+                   zorder=5)
     if predicted_xy is not None:
-        ax.scatter(*predicted_xy, facecolors="none", edgecolors="orange", marker="o", s=140, label="Prediction")
+        ax.scatter(*predicted_xy, facecolors="none", edgecolors="white", marker="o", s=220, linewidths=2.5,
+                   label="prediction", zorder=4)
     ax.set(xlabel="x (cm)", ylabel="y (cm)", title=title)
-    ax.legend(loc="upper right", fontsize=7)
-    fig.colorbar(im, ax=ax, label="normalised score")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=4, fontsize=9, frameon=True,
+              facecolor="0.75")
+    fig.colorbar(im, ax=ax, label="score / maximum score")
     fig.tight_layout()
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -73,7 +76,7 @@ def plot_maps_side_by_side(
     network = network or ogw_network()
     grid = grid or Grid()
     n = len(maps)
-    fig, axes = plt.subplots(1, n, figsize=(4.2 * n, 4.0), squeeze=False)
+    fig, axes = plt.subplots(1, n, figsize=(4.4 * n, 4.6), squeeze=False)
     extent = (grid.x_coords[0], grid.x_coords[-1], grid.y_coords[0], grid.y_coords[-1])
     t = network.transducers
     for ax, (name, score) in zip(axes[0], maps.items()):
@@ -83,18 +86,22 @@ def plot_maps_side_by_side(
         ax.scatter(t[6:, 0], t[6:, 1], c="tab:green", marker="D", s=25)
         pred = localize(score, grid)
         if true_xy is not None:
-            ax.scatter(*true_xy, c="red", marker="x", s=110, linewidths=2.5, label="true damage")
+            ax.scatter(*true_xy, c="#ff1a1a", marker="X", s=130, edgecolors="black", linewidths=0.8,
+                       label="true damage",
+                       zorder=5)
             err = float(np.hypot(*(pred - np.asarray(true_xy))))
-            ax.set_title(f"{name}  (error {err:.1f} cm)", fontsize=10)
+            ax.set_title(f"{name}: error {err:.1f} cm", fontsize=12)
         else:
-            ax.set_title(name, fontsize=10)
-        ax.scatter(*pred, facecolors="none", edgecolors="orange", marker="o", s=160, linewidths=2, label="prediction")
-        ax.set_xlabel("x (cm)")
-    axes[0][0].set_ylabel("y (cm)")
-    axes[0][0].legend(loc="center left", fontsize=7)
+            ax.set_title(name, fontsize=12)
+        ax.scatter(*pred, facecolors="none", edgecolors="white", marker="o", s=220, linewidths=2.5, label="prediction",
+                   zorder=4)
+        ax.set_xlabel("x (cm)", fontsize=11)
+    axes[0][0].set_ylabel("y (cm)", fontsize=11)
+    fig.legend(*axes[0][0].get_legend_handles_labels(), loc="lower center", ncol=2, fontsize=10, frameon=True,
+               facecolor="0.75")
     if title:
-        fig.suptitle(title)
-    fig.tight_layout()
+        fig.suptitle(title, fontsize=13)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(path, dpi=150)
@@ -108,9 +115,10 @@ def plot_area_curves(curves: dict[str, list[float]], fractions, path: str | Path
     fig, ax = plt.subplots(figsize=(6, 4))
     for name, vals in curves.items():
         ax.plot(np.asarray(fractions) * 100, vals, marker="o", label=name)
-    ax.set(xlabel="top-scoring area (% of plate)", ylabel="mean min. distance (cm)")
+    ax.set_xlabel("top-scoring area (% of plate)", fontsize=11)
+    ax.set_ylabel("mean minimum distance to the damage (cm)", fontsize=11)
     ax.grid(alpha=0.3)
-    ax.legend()
+    ax.legend(fontsize=10)
     fig.tight_layout()
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -124,8 +132,9 @@ def plot_error_comparison(errors: dict[str, np.ndarray], path: str | Path | None
     fig, ax = plt.subplots(figsize=(6, 4))
     names = list(errors)
     ax.boxplot([errors[n] for n in names], showmeans=True)
-    ax.set_xticks(range(1, len(names) + 1), names)
-    ax.set_ylabel("localisation error (cm)")
+    ax.set_xticks(range(1, len(names) + 1), names, fontsize=11)
+    ax.set_ylabel("localisation error (cm)", fontsize=11)
+    ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -136,12 +145,15 @@ def plot_error_comparison(errors: dict[str, np.ndarray], path: str | Path | None
 
 def plot_beta_sensitivity(result: dict[str, np.ndarray], labels: list[str], path: str | Path | None = None):
     plt = _plt()
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.5))
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.9))
     for ax, key in zip(axes, ("P", "W", "P_W")):
         for k, lab in enumerate(labels):
-            ax.plot(result["beta"], result[key][:, k], label=lab)
-        ax.set(xlabel="beta", title=key)
-    axes[0].legend(fontsize=7)
+            ax.plot(result["beta"], result[key][:, k], lw=2, label=lab)
+        ax.set_xlabel("shape parameter beta", fontsize=11)
+        ax.set_ylabel(key, fontsize=11)
+        ax.set_title(key, fontsize=12)
+        ax.grid(alpha=0.3)
+    axes[0].legend(title="grid point", fontsize=10)
     fig.tight_layout()
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .core import DEFAULT_BETA, elliptical_distributions, localize, rapid, rapid_w
+from .core import DEFAULT_BETA, elliptical_distributions, rapid, rapid_w
 from .geometry import OGW_DAMAGES, Grid, ogw_network
 from .plotting import _plt, plot_area_curves, plot_beta_sensitivity, plot_error_comparison
 from .synthetic import random_sdc
@@ -40,17 +40,37 @@ def _plate(ax, net, damages=True, labels=True):
 
 
 def fig_geometry(out: Path) -> Path:
+    """Plate, transducers, paths and the 28 damage positions (as in paper Fig. 4)."""
     plt = _plt()
     net = ogw_network()
-    fig, ax = plt.subplots(figsize=(5.2, 5.2))
+    fig, ax = plt.subplots(figsize=(7, 7.4))
     a, s = net.path_endpoints()
     for p, q in zip(a, s):
-        ax.plot([p[0], q[0]], [p[1], q[1]], c="0.75", lw=0.7, zorder=1)
-    _plate(ax, net)
-    for k in (0, 4, 12, 20, 24):
-        ax.annotate(f"D{k + 1}", OGW_DAMAGES[k], textcoords="offset points", xytext=(5, 3), fontsize=7, color="red")
-    ax.set_title("OGW CFRP plate: 36 actuator-sensor paths")
-    ax.legend(loc="center right", fontsize=7, framealpha=0.9)
+        ax.plot([p[0], q[0]], [p[1], q[1]], c="0.8", lw=0.7, zorder=1)
+    t = net.transducers
+    ax.scatter(t[:6, 0], t[:6, 1], c="tab:blue", marker="o", s=70, label="actuators T1-T6", zorder=3)
+    ax.scatter(t[6:, 0], t[6:, 1], c="tab:green", marker="D", s=60, label="sensors T7-T12", zorder=3)
+    for k, (x, y) in enumerate(t, start=1):
+        ax.annotate(f"T{k}", (x, y), textcoords="offset points", xytext=(0, 9 if y > 25 else -17),
+                    ha="center", fontsize=11)
+    ax.scatter(OGW_DAMAGES[:, 0], OGW_DAMAGES[:, 1], facecolors="none", edgecolors="red", marker="o", s=28,
+               linewidths=1.2, label="damage positions D1-D28", zorder=4)
+    # each group holds four positions about 1 cm apart: first, second (right of it), third (below), fourth
+    for g in range(7):
+        grp = OGW_DAMAGES[4 * g: 4 * g + 4]
+        n = 4 * g + 1
+        text = f"D{n:<3d} D{n + 1}\nD{n + 2:<3d} D{n + 3}"
+        right_side = grp[:, 0].max() < 40
+        x = grp[:, 0].max() + 1.2 if right_side else grp[:, 0].min() - 1.2
+        ax.text(x, grp[:, 1].mean(), text, ha="left" if right_side else "right", va="center", fontsize=10,
+                family="monospace", color="darkred", linespacing=1.1,
+                bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="darkred", lw=0.6, alpha=0.9), zorder=5)
+    ax.set(xlim=(0, 50), ylim=(-1, 51), aspect="equal")
+    ax.set_xlabel("x (cm)", fontsize=12)
+    ax.set_ylabel("y (cm)", fontsize=12)
+    ax.tick_params(labelsize=11)
+    ax.set_title("OGW CFRP plate: 12 transducers, 36 paths, 28 damage positions", fontsize=12)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3, fontsize=10, frameon=False)
     return _save(fig, out / "geometry.png")
 
 
@@ -61,21 +81,26 @@ def fig_principle(out: Path, beta: float = 1.05) -> Path:
     dist = elliptical_distributions(net, grid, beta)
     sdc = np.full(net.n_paths, 0.5)
     panels = [
-        (dist[0 * 6 + 3], f"(a) $E_{{1,10}}$ of path T1-T10, β={beta}"),
-        (dist.sum(axis=0), r"(b) $\sum_{ij} E_{ij}$ (path overlap)"),
-        (rapid(sdc, dist), "(c) RAPID $P$, all SDC = 0.5"),
-        (rapid_w(sdc, dist, c=1.0), "(d) RAPID-W $P_W$, all SDC = 0.5"),
+        (dist[0 * 6 + 3], f"(a) $E_{{1,10}}$ of path T1-T10, β={beta}", "E"),
+        (dist.sum(axis=0), r"(b) $\Sigma\, E_{ij}$ over all paths (overlap)", "sum of E"),
+        (rapid(sdc, dist), "(c) RAPID $P$, all SDC = 0.5", "P"),
+        (rapid_w(sdc, dist, c=1.0), "(d) RAPID-W $P_W$, all SDC = 0.5", "$P_W$"),
     ]
-    fig, axes = plt.subplots(1, 4, figsize=(18, 4.6), layout="constrained")
-    for n, (ax, (img, title)) in enumerate(zip(axes, panels)):
+    fig, axes = plt.subplots(1, 4, figsize=(18, 4.8), layout="constrained")
+    for n, (ax, (img, title, label)) in enumerate(zip(axes, panels)):
         im = ax.imshow(img.T, origin="lower", extent=(0, 49, 0, 49), cmap="viridis")
         _plate(ax, net, damages=False, labels=False)
-        ax.set_title(title, fontsize=10)
+        ax.set_title(title, fontsize=13)
+        ax.xaxis.label.set_size(12)
+        ax.yaxis.label.set_size(12)
+        ax.tick_params(labelsize=11)
         if n:
             ax.set_ylabel("")
-        fig.colorbar(im, ax=ax, shrink=0.8)
-    fig.suptitle("Without any damage information, RAPID favours regions where many ellipses overlap; RAPID-W does not",
-                 fontsize=11)
+        cb = fig.colorbar(im, ax=ax, shrink=0.8)
+        cb.set_label(label, fontsize=12)
+        cb.ax.tick_params(labelsize=10)
+    fig.suptitle("Equal SDC on all paths (no damage information): RAPID peaks where many ellipses overlap, "
+                 "RAPID-W is flat", fontsize=14)
     return _save(fig, out / "principle.png")
 
 
@@ -107,6 +132,7 @@ def fig_beta(out: Path) -> Path:
     fig.axes[0].set_title("(a) RAPID score P")
     fig.axes[1].set_title("(b) weight W")
     fig.axes[2].set_title(r"(c) RAPID-W score $P_W$")
+    fig.axes[2].set_ylabel(r"$P_W$", fontsize=11)
     return _save(fig, out / "beta_sensitivity.png")
 
 
@@ -124,7 +150,8 @@ def fig_results(out: Path, data_dir=None, frequency_khz: int = 40, beta: float =
     # localisation examples: rows = damages, cols = methods
     methods = ("RAPID", "RAPID-W", "RAPID-W/Q")
     net = ogw_network()
-    fig, axes = plt.subplots(len(EXAMPLE_DAMAGES), len(methods), figsize=(4.1 * len(methods), 3.9 * len(EXAMPLE_DAMAGES)))
+    fig, axes = plt.subplots(len(EXAMPLE_DAMAGES), len(methods),
+                             figsize=(4.1 * len(methods), 3.9 * len(EXAMPLE_DAMAGES)))
     for r, dname in enumerate(EXAMPLE_DAMAGES):
         k = damage_index(dname)
         for c, m in enumerate(methods):
@@ -133,14 +160,15 @@ def fig_results(out: Path, data_dir=None, frequency_khz: int = 40, beta: float =
             ax.imshow((s / s.max()).T, origin="lower", extent=(0, 49, 0, 49), cmap="viridis", vmin=0, vmax=1)
             _plate(ax, net, damages=False, labels=False)
             pred = res.predictions[m][k]
-            ax.scatter(*OGW_DAMAGES[k], c="red", marker="x", s=120, linewidths=2.5, zorder=4)
-            ax.scatter(*pred, facecolors="none", edgecolors="orange", s=180, linewidths=2, zorder=4)
-            ax.set_title(f"{dname}, {m}: error {res.errors[m][k]:.1f} cm", fontsize=10)
+            ax.scatter(*OGW_DAMAGES[k], c="#ff1a1a", marker="X", s=150, edgecolors="black", linewidths=0.8, zorder=5)
+            ax.scatter(*pred, facecolors="none", edgecolors="white", s=260, linewidths=2.5, zorder=4)
+            ax.set_title(f"{dname}, {m}: error {res.errors[m][k]:.1f} cm", fontsize=12)
             if r < len(EXAMPLE_DAMAGES) - 1:
                 ax.set_xlabel("")
             if c > 0:
                 ax.set_ylabel("")
-    fig.suptitle(f"Damage maps at {frequency_khz} kHz, β = {beta}  (red cross: true damage, orange circle: prediction)")
+    fig.suptitle(f"Damage maps at {frequency_khz} kHz, β = {beta}  (red cross: true damage, white circle: prediction)",
+                 fontsize=13)
     files.append(_save(fig, out / "localization_examples.png"))
 
     # per-damage errors
@@ -150,9 +178,11 @@ def fig_results(out: Path, data_dir=None, frequency_khz: int = 40, beta: float =
     x = np.arange(28)
     for n, m in enumerate(order):
         ax.bar(x + (n - 1.5) * w, res.errors[m], width=w, label=f"{m} (mean {np.mean(res.errors[m]):.2f} cm)")
-    ax.set_xticks(x, [f"D{i + 1}" for i in x], fontsize=8)
-    ax.set_ylabel("localisation error (cm)")
-    ax.legend(ncol=4, fontsize=8)
+    ax.set_xticks(x, [f"D{i + 1}" for i in x], fontsize=10)
+    ax.tick_params(axis="y", labelsize=10)
+    ax.set_xlim(-0.6, 27.6)
+    ax.set_ylabel("localisation error (cm)", fontsize=11)
+    ax.legend(ncol=4, fontsize=10, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False)
     ax.grid(axis="y", alpha=0.3)
     files.append(_save(fig, out / "errors_per_damage.png"))
 

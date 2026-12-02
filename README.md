@@ -12,11 +12,12 @@ composite plates with ultrasonic guided waves. It is based on
 > using guided waves and principal component analysis*, 11th European Workshop
 > on Structural Health Monitoring (EWSHM 2024). <https://doi.org/10.58286/29828>
 
-<p align="center"><img src="docs/figures/all_damages.gif" width="80%"></p>
+<p align="center"><img src="docs/figures/rapid_and_rapid_w_explained.gif" width="100%"></p>
 
-*RAPID and RAPID-W on the 28 damage positions of the OGW plate (40 kHz,
-β = 1.009). The title of each map gives the error for the current damage and
-the mean error over the damages shown so far.*
+*How the two scores are built, step by step, for measured damage D21 of the
+OGW plate (40 kHz, β = 1.009). RAPID adds up the SDC of all paths and ends up
+at transducer T1, where six paths meet. RAPID-W divides by the path overlap W
+and finds the damage within 2 cm.*
 
 ## Method
 
@@ -145,10 +146,12 @@ to 1.08:
 
 <p align="center"><img src="docs/figures/beta_sweep.gif" width="95%"></p>
 
-For this damage the RAPID-W error stays between 1 and 3.2 cm, while RAPID
-jumps from 5.7 cm to about 17 cm once β exceeds 1.01. This is a single case.
-Over all 28 damages and the same range of β, the mean error is 10.2 to 15.6 cm
-for RAPID and 9.4 to 12.9 cm for RAPID-W.
+Unlike RAPID, RAPID-W gives practically the same result for any β, so β
+does not have to be tuned for each structure or damage. For D27 the RAPID-W
+error stays between 1.0 and 3.2 cm over the whole range, while the RAPID error
+jumps from 5.7 cm to about 17 cm once β exceeds 1.01. Over all 28 damages and
+the same range of β, the mean error varies between 10.2 and 15.6 cm for RAPID
+and between 9.4 and 12.9 cm for RAPID-W.
 
 ### 4. RAPID-W/Q: Q-index as SDC
 
@@ -225,7 +228,11 @@ for their source and preprocessing. Tell the code where the data are:
 $env:RAPIDW_DATA_DIR = "D:\path\to\folder"   # or pass --data-dir each time
 ```
 
-<p align="center"><img src="docs/figures/geometry.png" width="45%"></p>
+<p align="center"><img src="docs/figures/geometry.png" width="60%"></p>
+
+*Plate layout as in paper Fig. 4. The damages come in seven groups of four
+positions about 1 cm apart. The label box next to each group gives their
+numbers in the same 2 x 2 arrangement as the circles.*
 
 ### Localise one damage: choose the method and the damage
 

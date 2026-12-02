@@ -116,7 +116,7 @@ def _gifs(args: argparse.Namespace) -> int:
     from .animations import make_gifs
 
     for f in make_gifs(args.out, data_dir=args.data_dir, frequency_khz=args.frequency, beta=args.beta,
-                       damage=args.damage, healthy=args.healthy):
+                       damage=args.damage, healthy=args.healthy, explain_damage=args.explain_damage):
         print(f"wrote {f} ({f.stat().st_size / 1e6:.1f} MB)")
     return 0
 
@@ -175,6 +175,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = sub.add_parser("gifs", help="regenerate the animated GIFs shown in the README")
     _add_data_args(g)
     g.add_argument("--damage", default="D27", help="damage case for the path and beta animations")
+    g.add_argument("--explain-damage", default="D21", help="damage case for the step-by-step animation")
     g.add_argument("--out", default="docs/figures")
     g.set_defaults(func=_gifs)
 
